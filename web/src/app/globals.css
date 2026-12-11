@@ -663,3 +663,9 @@ button.msg-av{width:auto;padding:0;display:inline-flex;align-self:flex-end;}
   .screen .list .page-cards>.card{height:100%;}
 }
 .card .banner{flex-shrink:0;}
+/* hand-made ads among the events */
+a.ad-card{text-decoration:none;color:inherit;border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);}
+.ad-pill{position:absolute;top:10px;left:10px;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;letter-spacing:.02em;}
+.ad-pill.inline{position:static;display:inline-block;margin-bottom:6px;background:var(--soft);color:var(--soft-ink);}
+.ad-credit{position:absolute;right:8px;bottom:6px;font-size:9.5px;color:rgba(255,255,255,.85);text-shadow:0 1px 2px rgba(0,0,0,.6);max-width:70%;text-align:right;}
+.ad-card .card-foot .btn{pointer-events:none;}

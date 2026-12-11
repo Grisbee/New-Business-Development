@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useApp, type UiState } from "@/components/AppShell";
 import { Avatar } from "@/components/Avatar";
+import { useAds, withAds } from "@/components/AdCard";
 import { Ic } from "@/components/Icons";
 import { DOW, MON, REPEAT_LABEL, goingText, chatTime, dm, fmtShort, imageUrl, parse, presets, priceLabel, to12h } from "@/lib/format";
 import { nameOf, type ChatSummary, type EventRow, type Thread } from "@/lib/types";
@@ -426,6 +427,7 @@ export function PublicView() {
     (e) => e.next_on,
   ).sort(byDate);
   const pg = usePage("public", items);
+  const ads = useAds("public");
   return (
     <>
       <div className="tab-head">
@@ -436,7 +438,7 @@ export function PublicView() {
       <div className="list">
         {!items.length && (filtering("public") ? <NoResults /> : <div className="empty">No public events yet. Bars, clubs and venues list theirs here.</div>)}
         <PageCards page={pg.page} dir={pg.dir}>
-          {pg.shown.map((e) => (
+          {withAds(pg.shown, ads, (e) => (
           <article key={e.id} className="card has-img" onClick={() => openDetail(e.id)} {...openable(() => openDetail(e.id), e.title)}>
             <div className="banner" style={{ backgroundImage: `url("${imageUrl(e.image) ?? "/demo/p0.jpg"}")` }}>
               <Datebox iso={e.next_on} />
@@ -482,6 +484,7 @@ export function CommunityView() {
     (e) => e.next_on,
   ).sort(byDate);
   const pg = usePage("community", items);
+  const ads = useAds("community");
   return (
     <>
       <div className="tab-head">
@@ -492,7 +495,7 @@ export function CommunityView() {
       <div className="list">
         {!items.length && (filtering("community") ? <NoResults /> : <div className="empty">No activities yet. Tap <b>+</b> to start one.</div>)}
         <PageCards page={pg.page} dir={pg.dir}>
-          {pg.shown.map((e) => (
+          {withAds(pg.shown, ads, (e) => (
           <article key={e.id} className="card" onClick={() => openDetail(e.id)} {...openable(() => openDetail(e.id), e.title)}>
             <div className="card-top">
               <Thumb e={e} cls="thumb" />
