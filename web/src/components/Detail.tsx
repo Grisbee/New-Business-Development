@@ -13,7 +13,7 @@ import { Missing } from "@/components/Missing";
 type Attendee = { user_id: string; status: string; person: PersonLite | null };
 
 export function Detail({ id, onClose }: { id: string; onClose: () => void }) {
-  const { data, me, isGoing, isFull, toggleJoin, openChat, toast, confirm, isPending } = useApp();
+  const { data, me, isGoing, isFull, toggleJoin, openChat, toast, confirm, isPending, openSheet } = useApp();
   const joining = isPending(`join:${id}`);
   const listed = data.events.find((x) => x.id === id);
   // Not in the loaded lists (an old event from a link or a notification):
@@ -248,10 +248,11 @@ export function Detail({ id, onClose }: { id: string; onClose: () => void }) {
     const max = e.max_going;
     const count = max === null ? e.going_count + 1 : Math.min(e.going_count + 1, max);
     const list: PersonItem[] = [
-      { name: nameOf(host), tag: host?.tag ?? "", color: host?.color ?? "#8FC1E3", avatar: host?.avatar ?? null, role: host?.id === me.id ? "me" : "host" },
+      { id: host?.id ?? e.host_id, name: nameOf(host), tag: host?.tag ?? "", color: host?.color ?? "#8FC1E3", avatar: host?.avatar ?? null, role: host?.id === me.id ? "me" : "host" },
       ...people
         .filter((p) => p.user_id !== e.host_id)
         .map((p) => ({
+          id: p.user_id,
           name: p.user_id === me.id ? "You" : nameOf(p.person),
           tag: p.person?.tag ?? "",
           color: p.person?.color ?? "#8FC1E3",
@@ -278,7 +279,7 @@ export function Detail({ id, onClose }: { id: string; onClose: () => void }) {
         <div className={`fold${showAll ? " open" : ""}`}>
           <div className="fold-inner">
             {list.map((p, i) => (
-              <Person key={i} p={p} host={i === 0} />
+              <Person key={i} p={p} host={i === 0} onOpen={() => openSheet({ kind: "person", id: p.id })} />
             ))}
           </div>
         </div>
@@ -329,13 +330,13 @@ export function Detail({ id, onClose }: { id: string; onClose: () => void }) {
       </span>
     </div>
   ) : (
-    <div className="info-row">
+    <button type="button" className="info-row person-open" onClick={() => openSheet({ kind: "person", id: e.host_id })} aria-label={`${nameOf(host)}’s profile`}>
       <Avatar name={nameOf(host)} color={host?.color ?? "#8FC1E3"} avatar={host?.avatar} size={36} />
       <span>
         {nameOf(host)}
-        <small>Host{host?.tag ? ` · ${host.tag}` : ""}</small>
+        <small>Host{host?.tag ? ` · ${host.tag}` : ""} · View profile</small>
       </span>
-    </div>
+    </button>
   );
 
   return (
@@ -437,24 +438,24 @@ export function Detail({ id, onClose }: { id: string; onClose: () => void }) {
   );
 }
 
-type PersonItem = { name: string; tag: string; color: string; avatar: string | null; role: "host" | "me" | "" };
+type PersonItem = { id: string; name: string; tag: string; color: string; avatar: string | null; role: "host" | "me" | "" };
 
-function Person({ p, host }: { p: PersonItem; host?: boolean }) {
+function Person({ p, host, onOpen }: { p: PersonItem; host?: boolean; onOpen: () => void }) {
   return (
-    <div className="person">
+    <button type="button" className="person person-open" onClick={onOpen} aria-label={`${p.name}’s profile`}>
       <Avatar name={p.name} color={p.role === "me" ? "var(--accent)" : p.color} avatar={p.avatar} size={36} label={p.role === "me" ? "ME" : undefined} />
       <span className="n">
         {p.name}
         {p.tag ? <small>{p.tag}</small> : null}
       </span>
       {host ? <span className="host-pill">Host</span> : null}
-    </div>
+    </button>
   );
 }
 
 // The host's list of people asking to join, with yes / no.
 function Requests({ eventId }: { eventId: string }) {
-  const { data, toast } = useApp();
+  const { data, toast, openSheet } = useApp();
   const [rows, setRows] = useState<{ user_id: string; person: PersonLite | null }[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const count = data.requests.get(eventId) ?? 0;
@@ -490,11 +491,13 @@ function Requests({ eventId }: { eventId: string }) {
       {rows.length === 0 && <div className="hint" style={{ paddingTop: 8 }}>No requests right now.</div>}
       {rows.map((r) => (
         <div key={r.user_id} className="person">
-          <Avatar name={nameOf(r.person)} color={r.person?.color ?? "#8FC1E3"} avatar={r.person?.avatar} size={36} />
-          <span className="n">
-            {nameOf(r.person)}
-            {r.person?.tag ? <small>{r.person.tag}</small> : null}
-          </span>
+          <button type="button" className="person-open person-who" onClick={() => openSheet({ kind: "person", id: r.user_id })} aria-label={`${nameOf(r.person)}’s profile`}>
+            <Avatar name={nameOf(r.person)} color={r.person?.color ?? "#8FC1E3"} avatar={r.person?.avatar} size={36} />
+            <span className="n">
+              {nameOf(r.person)}
+              {r.person?.tag ? <small>{r.person.tag}</small> : null}
+            </span>
+          </button>
           <button className="btn primary" disabled={busy === r.user_id} onClick={() => void answer(r.user_id, true)}>
             Approve
           </button>

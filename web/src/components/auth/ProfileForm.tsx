@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 import { USER_COLORS } from "@/lib/format";
 import { squareImage } from "@/lib/resizeImage";
 import { Avatar } from "@/components/Avatar";
+import { MAX_PROMPTS, PROMPT_ANSWER_MAX, PROMPT_QUESTIONS } from "@/lib/prompts";
+import type { Prompt } from "@/lib/types";
 
 export const UNIVERSITIES = ["NTU", "NTUST", "NTNU", "NCCU", "NTUT", "TMU", "NYCU", "Other"];
 const STATUSES = ["Exchange student", "Degree student", "Other"];
@@ -22,7 +24,7 @@ export function ProfileForm({
   then,
 }: {
   userId: string;
-  initial: { username: string | null; first_name: string | null; last_short: string | null; tag: string | null; university: string | null; color: string; avatar: string | null };
+  initial: { username: string | null; first_name: string | null; last_short: string | null; tag: string | null; university: string | null; color: string; avatar: string | null; prompts?: Prompt[] };
   submitLabel: string;
   then: string;
 }) {
@@ -39,6 +41,7 @@ export function ProfileForm({
   const [busy, setBusy] = useState(false);
   const [avatar, setAvatar] = useState(initial.avatar);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [prompts, setPrompts] = useState<Prompt[]>(initial.prompts ?? []);
 
   // The photo is saved right away, apart from the rest of the form.
   async function setPhoto(file: File | null) {
@@ -82,10 +85,11 @@ export function ProfileForm({
     const lastShort = [...last.trim()].slice(0, 3).join("");
     if (!firstName || !lastShort) return setError("Add your first and last name.");
     if (student && !university) return setError("Type your university’s name.");
+    const answered = prompts.map((p) => ({ q: p.q, a: p.a.trim() })).filter((p) => p.a);
     setBusy(true);
     const { error } = await createClient()
       .from("profiles")
-      .update({ first_name: firstName, last_short: lastShort, tag: (university ? `${status} · ${university}` : status).slice(0, 40), university, color })
+      .update({ first_name: firstName, last_short: lastShort, tag: (university ? `${status} · ${university}` : status).slice(0, 40), university, color, prompts: answered })
       .eq("id", userId)
       .select("id")
       .single();
@@ -184,6 +188,7 @@ export function ProfileForm({
           ))}
         </div>
       </div>
+      <PromptsEditor prompts={prompts} onChange={setPrompts} />
       {error && <p className="error">{error}</p>}
       <button className="btn primary lg" disabled={busy} aria-busy={busy}>
         {busy && <span className="spinner" aria-hidden />}
@@ -216,5 +221,51 @@ export function SignOutButton() {
     >
       Sign out
     </button>
+  );
+}
+
+// Up to three questions with short answers, shown on your profile.
+function PromptsEditor({ prompts, onChange }: { prompts: Prompt[]; onChange: (p: Prompt[]) => void }) {
+  const [picking, setPicking] = useState(false);
+  const left = PROMPT_QUESTIONS.filter((q) => !prompts.some((p) => p.q === q));
+  const set = (i: number, a: string) => onChange(prompts.map((p, j) => (j === i ? { ...p, a } : p)));
+  return (
+    <div className="field">
+      About you
+      <span className="hint">Answer up to {MAX_PROMPTS} questions so people know who they’re meeting. Shown on your profile.</span>
+      {prompts.map((p, i) => (
+        <div key={p.q} className="prompt-edit">
+          <div className="prompt-q">
+            <b>{p.q}</b>
+            <button type="button" className="icon-btn" aria-label={`Remove “${p.q}”`} onClick={() => onChange(prompts.filter((_, j) => j !== i))}>
+              ×
+            </button>
+          </div>
+          <textarea rows={2} maxLength={PROMPT_ANSWER_MAX} value={p.a} placeholder="Your answer" onChange={(e) => set(i, e.target.value)} />
+        </div>
+      ))}
+      {prompts.length < MAX_PROMPTS &&
+        (picking ? (
+          <div className="panel-chips">
+            {left.map((q) => (
+              <button
+                key={q}
+                type="button"
+                className="chip"
+                onClick={() => {
+                  onChange([...prompts, { q, a: "" }]);
+                  setPicking(false);
+                }}
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <button type="button" className="btn" onClick={() => setPicking(true)}>
+            + Add a question
+          </button>
+        ))}
+    </div>
   );
 }

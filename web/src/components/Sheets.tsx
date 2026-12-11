@@ -4,11 +4,13 @@ import { useState } from "react";
 import { useApp } from "@/components/AppShell";
 import { Ic } from "@/components/Icons";
 import { USER_COLORS } from "@/lib/format";
+import { ProfileSheet } from "@/components/ProfileSheet";
 
 export type SheetState =
   | { kind: "cal"; type: "exam" | "deadline" | "other" }
   | { kind: "deadline"; teamId: string }
-  | { kind: "team" };
+  | { kind: "team" }
+  | { kind: "person"; id: string };
 
 const KIND_LABEL = { deadline: "Deadline", exam: "Exam", other: "Other" } as const;
 const TEAM_ICONS = ["bulb", "gear", "chart", "lang", "code", "pen", "palette", "leaf", "music", "game"];
@@ -17,7 +19,9 @@ export function SheetHost({ sheet, onClose }: { sheet: SheetState; onClose: () =
   // Clicking the dimmed backdrop (not the form) closes it.
   return (
     <div className="sheet-wrap" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      {sheet.kind === "team" ? (
+      {sheet.kind === "person" ? (
+        <ProfileSheet id={sheet.id} onClose={onClose} />
+      ) : sheet.kind === "team" ? (
         <TeamSheet onClose={onClose} />
       ) : (
         <ItemSheet sheet={sheet} onClose={onClose} />

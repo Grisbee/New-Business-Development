@@ -457,7 +457,7 @@ function Composer({
 }
 
 function Bubbles({ msgs, photoUrls, hostId, onFile }: { msgs: Message[]; photoUrls: Map<string, string>; hostId?: string; onFile: (f: FileInfo) => void }) {
-  const { me } = useApp();
+  const { me, openSheet } = useApp();
   const dayOf = (ts: string) => new Date(ts).toDateString();
   return (
     <>
@@ -513,7 +513,9 @@ function Bubbles({ msgs, photoUrls, hostId, onFile }: { msgs: Message[]; photoUr
             <DeadlineCard id={m.ref_item} />
           ) : null;
         const av = (
-          <Avatar name={name} color={color} avatar={m.author?.avatar} />
+          <button type="button" className="person-open msg-av" onClick={() => openSheet({ kind: "person", id: m.user_id })} aria-label={`${name}’s profile`}>
+            <Avatar name={name} color={color} avatar={m.author?.avatar} />
+          </button>
         );
         return (
           <div key={m.id} style={{ display: "contents" }}>

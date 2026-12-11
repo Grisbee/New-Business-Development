@@ -14,9 +14,13 @@ export type Profile = {
   color: string;
   // Path in the avatars bucket, or null for initials.
   avatar: string | null;
+  // Answers to profile questions (src/lib/prompts.ts), at most three.
+  prompts: Prompt[];
   role: Role;
   venue_name: string | null;
 };
+
+export type Prompt = { q: string; a: string };
 
 export type PersonLite = Pick<Profile, "id" | "username" | "display_name" | "color" | "avatar" | "tag" | "venue_name" | "role">;
 
