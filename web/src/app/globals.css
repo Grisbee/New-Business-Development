@@ -655,3 +655,5 @@ button.person-open{background:none;border:0;font:inherit;color:inherit;text-alig
 button.info-row.person-open{display:flex;}
 .person-who{display:flex;align-items:center;gap:10px;flex:1;min-width:0;width:auto !important;padding:0;}
 button.msg-av{width:auto;padding:0;display:inline-flex;align-self:flex-end;}
+/* keep the line breaks people type in descriptions */
+.desc-text{white-space:pre-wrap;overflow-wrap:anywhere;}

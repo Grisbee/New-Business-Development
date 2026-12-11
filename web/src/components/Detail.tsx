@@ -427,7 +427,7 @@ export function Detail({ id, onClose }: { id: string; onClose: () => void }) {
               </button>
             )}
           </div>
-          {e.description && <p>{e.description}</p>}
+          {e.description && <p className="desc-text">{e.description}</p>}
           {e.host_id === me.id && e.join_mode === "approval" && <Requests eventId={e.id} />}
           {section}
 
