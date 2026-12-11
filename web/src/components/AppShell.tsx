@@ -15,6 +15,7 @@ import { CalendarView, TeamsView, UniCalendarView } from "@/components/views/Cal
 import { Detail } from "@/components/Detail";
 import { ChatPanel } from "@/components/Chat";
 import { SheetHost, type SheetState } from "@/components/Sheets";
+import { AdDetail, type Ad } from "@/components/AdCard";
 
 export type Tab = "public" | "community" | "threads" | "calendar" | "mine" | "teams" | "ucal";
 type ListKey = "public" | "community" | "threads";
@@ -52,6 +53,7 @@ type Ctx = {
   today: string;
   toast: (msg: string) => void;
   openDetail: (id: string) => void;
+  openAd: (ad: Ad, zh: boolean) => void;
   openChat: (ref: ChatRef, tab?: string) => void;
   openSheet: (s: SheetState) => void;
   toggleJoin: (e: EventRow) => Promise<void>;
@@ -85,6 +87,8 @@ export function AppShell({ me }: { me: Profile }) {
   });
   const setUi = useCallback((fn: (u: UiState) => UiState) => setUiState(fn), []);
   const [detail, setDetail] = useState<string | null>(null);
+  // An ad opened from the lists; it shares the event panel.
+  const [ad, setAd] = useState<{ ad: Ad; zh: boolean } | null>(null);
   const [chat, setChat] = useState<{ ref: ChatRef; tab: string } | null>(null);
   const [sheet, setSheet] = useState<SheetState | null>(null);
   // Overlays stack in the order they were opened (chat over detail or back).
@@ -163,7 +167,13 @@ export function AppShell({ me }: { me: Profile }) {
   // ended up above toasts and dialogs).
   const raise = (which: "detail" | "chat") => setLayers(which === "detail" ? { detail: 5, chat: 4 } : { detail: 4, chat: 5 });
   const openDetail = useCallback((id: string) => {
+    setAd(null);
     setDetail(id);
+    raise("detail");
+  }, []);
+  const openAd = useCallback((a: Ad, zh: boolean) => {
+    setDetail(null);
+    setAd({ ad: a, zh });
     raise("detail");
   }, []);
   const openChat = useCallback(
@@ -295,6 +305,7 @@ export function AppShell({ me }: { me: Profile }) {
     today,
     toast,
     openDetail,
+    openAd,
     openChat,
     openSheet: setSheet,
     toggleJoin,
@@ -422,12 +433,13 @@ export function AppShell({ me }: { me: Profile }) {
 
         {/* Desktop: panels (event, chat) sit beside the list; a click outside
             them closes them all. */}
-        {(detail || chat) && (
+        {(detail || ad || chat) && (
           <div
             className="detail-scrim"
-            style={{ zIndex: Math.min(detail ? layers.detail : 99, chat ? layers.chat : 99) - 1 }}
+            style={{ zIndex: Math.min(detail || ad ? layers.detail : 99, chat ? layers.chat : 99) - 1 }}
             onClick={() => {
               setDetail(null);
+              setAd(null);
               if (chat) {
                 setChat(null);
                 void data.loadChats();
@@ -435,8 +447,9 @@ export function AppShell({ me }: { me: Profile }) {
             }}
           />
         )}
-        <section className={`detail${detail ? " open" : ""}`} aria-hidden={!detail} style={{ zIndex: layers.detail }}>
+        <section className={`detail${detail || ad ? " open" : ""}`} aria-hidden={!detail && !ad} style={{ zIndex: layers.detail }}>
           {detail && <Detail id={detail} onClose={() => setDetail(null)} />}
+          {!detail && ad && <AdDetail key={ad.ad.id} ad={ad.ad} zh={ad.zh} onClose={() => setAd(null)} />}
         </section>
         <section className={`chat${chat ? " open" : ""}`} aria-hidden={!chat} style={{ zIndex: layers.chat }}>
           {chat && (

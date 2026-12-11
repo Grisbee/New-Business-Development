@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/AppShell";
+import { Ic } from "@/components/Icons";
 
 export type Ad = {
   id: string;
@@ -60,23 +61,39 @@ export function withAds<T>(cards: T[], ads: Ad[], render: (x: T) => React.ReactN
   return out;
 }
 
-// Same size as an event card: the start of the text, "More" for the rest,
-// and 中文 / EN when the ad comes in both languages.
+// Same size as an event card: the start of the text, 中文 / EN when the ad
+// comes in both languages; a tap opens the whole ad in the side panel.
 function AdCard({ ad }: { ad: Ad }) {
+  const { openAd } = useApp();
   const [zh, setZh] = useState(false);
-  const [more, setMore] = useState(false);
-  const bilingual = !!(ad.title_zh || ad.body_zh);
-  const title = (zh && ad.title_zh) || ad.title;
-  const body = zh ? (ad.body_zh ?? ad.body) : ad.body;
-  const cta = (zh && ad.cta_zh) || ad.cta;
-  const external = ad.url.startsWith("https://");
-  const lang = bilingual && (
-    <button type="button" className="ad-lang" lang={zh ? "en" : "zh-Hant"} onClick={() => setZh((v) => !v)}>
+  const t = adText(ad, zh);
+  const open = () => openAd(ad, zh);
+  const lang = hasZh(ad) && (
+    <button
+      type="button"
+      className="ad-lang"
+      onClick={(ev) => {
+        ev.stopPropagation();
+        setZh((v) => !v);
+      }}
+    >
       {zh ? "EN" : "中文"}
     </button>
   );
   return (
-    <div className="card has-img ad-card">
+    <div
+      className="card has-img ad-card"
+      role="button"
+      tabIndex={0}
+      aria-label={`Sponsored: ${t.title}`}
+      onClick={open}
+      onKeyDown={(ev) => {
+        if (ev.target === ev.currentTarget && (ev.key === "Enter" || ev.key === " ")) {
+          ev.preventDefault();
+          open();
+        }
+      }}
+    >
       {ad.image_url && (
         <div className="banner" style={{ backgroundImage: `url("${ad.image_url}")` }}>
           <span className="ad-pill">Sponsored</span>
@@ -92,24 +109,74 @@ function AdCard({ ad }: { ad: Ad }) {
               {lang}
             </div>
           )}
-          <h3>{title}</h3>
-          {body && (
-            <>
-              <div className={`sub ad-body${more ? " open" : ""}`}>{body}</div>
-              <button type="button" className="ad-more" onClick={() => setMore((v) => !v)}>
-                {more ? "Less" : "More"}
-              </button>
-            </>
-          )}
+          <h3>{t.title}</h3>
+          {t.body && <div className="sub ad-body">{t.body}</div>}
         </div>
       </div>
       <div className="card-foot">
         <span className="muted">{ad.advertiser}</span>
         <span className="spacer" />
-        <a className="btn primary" href={ad.url} {...(external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {})}>
-          {cta}
-        </a>
+        <AdLink ad={ad} className="btn primary">
+          {t.cta}
+        </AdLink>
       </div>
     </div>
+  );
+}
+
+const hasZh = (ad: Ad) => !!(ad.title_zh || ad.body_zh);
+const adText = (ad: Ad, zh: boolean) => ({
+  title: (zh && ad.title_zh) || ad.title,
+  body: zh ? (ad.body_zh ?? ad.body) : ad.body,
+  cta: (zh && ad.cta_zh) || ad.cta,
+});
+
+function AdLink({ ad, className, children }: { ad: Ad; className: string; children: React.ReactNode }) {
+  const external = ad.url.startsWith("https://");
+  return (
+    <a className={className} href={ad.url} onClick={(ev) => ev.stopPropagation()} {...(external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {})}>
+      {children}
+    </a>
+  );
+}
+
+// The whole ad in the side panel, laid out like an event.
+export function AdDetail({ ad, zh: zh0, onClose }: { ad: Ad; zh: boolean; onClose: () => void }) {
+  const [zh, setZh] = useState(zh0);
+  const t = adText(ad, zh);
+  return (
+    <>
+      <div className="dscroll">
+        <div className={`hero${ad.image_url ? "" : " ph"}`} style={ad.image_url ? { backgroundImage: `url("${ad.image_url}")` } : { background: "var(--ink-3)" }}>
+          {ad.image_credit && <small className="hero-credit">Photo: {ad.image_credit}</small>}
+          <button className="hero-back" aria-label="Back" onClick={onClose}>
+            <Ic name="back" size={22} width={2.2} />
+          </button>
+          {hasZh(ad) && (
+            <div className="hero-actions">
+              <button type="button" className="ad-lang hero-lang" onClick={() => setZh((v) => !v)}>
+                {zh ? "EN" : "中文"}
+              </button>
+            </div>
+          )}
+        </div>
+        <div className="dbody" lang={zh ? "zh-Hant" : undefined}>
+          <div className="dhead">
+            <span className="dtag">Sponsored · {ad.advertiser}</span>
+            <h2>{t.title}</h2>
+          </div>
+          {t.body && <p className="desc-text">{t.body}</p>}
+        </div>
+      </div>
+      <div className="dbar">
+        <span className="total">
+          Sponsored
+          <b>{ad.advertiser}</b>
+        </span>
+        <AdLink ad={ad} className="btn lg primary">
+          {t.cta}
+        </AdLink>
+      </div>
+    </>
   );
 }
