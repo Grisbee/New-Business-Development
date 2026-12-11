@@ -12,6 +12,9 @@ export type Ad = {
   url: string;
   image_url: string | null;
   image_credit: string | null;
+  title_zh: string | null;
+  body_zh: string | null;
+  cta_zh: string | null;
   placement: "public" | "community" | "both";
 };
 
@@ -23,9 +26,9 @@ export function useAds(list: "public" | "community") {
     let cancelled = false;
     void data.supabase
       .from("ads")
-      .select("id, title, body, advertiser, cta, url, image_url, image_credit, placement")
+      .select("id, title, body, advertiser, cta, url, image_url, image_credit, title_zh, body_zh, cta_zh, placement")
       .in("placement", [list, "both"])
-      .order("created_at")
+      .order("created_at", { ascending: false })
       .then(({ data: rows }) => {
         if (!cancelled) setAds((rows ?? []) as Ad[]);
       });
@@ -57,28 +60,56 @@ export function withAds<T>(cards: T[], ads: Ad[], render: (x: T) => React.ReactN
   return out;
 }
 
+// Same size as an event card: the start of the text, "More" for the rest,
+// and 中文 / EN when the ad comes in both languages.
 function AdCard({ ad }: { ad: Ad }) {
+  const [zh, setZh] = useState(false);
+  const [more, setMore] = useState(false);
+  const bilingual = !!(ad.title_zh || ad.body_zh);
+  const title = (zh && ad.title_zh) || ad.title;
+  const body = zh ? (ad.body_zh ?? ad.body) : ad.body;
+  const cta = (zh && ad.cta_zh) || ad.cta;
   const external = ad.url.startsWith("https://");
+  const lang = bilingual && (
+    <button type="button" className="ad-lang" lang={zh ? "en" : "zh-Hant"} onClick={() => setZh((v) => !v)}>
+      {zh ? "EN" : "中文"}
+    </button>
+  );
   return (
-    <a className="card has-img ad-card" href={ad.url} {...(external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {})}>
+    <div className="card has-img ad-card">
       {ad.image_url && (
         <div className="banner" style={{ backgroundImage: `url("${ad.image_url}")` }}>
           <span className="ad-pill">Sponsored</span>
+          {lang}
           {ad.image_credit && <small className="ad-credit">Photo: {ad.image_credit}</small>}
         </div>
       )}
       <div className="card-top">
-        <div className="card-main">
-          {!ad.image_url && <span className="ad-pill inline">Sponsored</span>}
-          <h3>{ad.title}</h3>
-          {ad.body && <div className="sub">{ad.body}</div>}
+        <div className="card-main" lang={zh ? "zh-Hant" : undefined}>
+          {!ad.image_url && (
+            <div className="ad-row">
+              <span className="ad-pill inline">Sponsored</span>
+              {lang}
+            </div>
+          )}
+          <h3>{title}</h3>
+          {body && (
+            <>
+              <div className={`sub ad-body${more ? " open" : ""}`}>{body}</div>
+              <button type="button" className="ad-more" onClick={() => setMore((v) => !v)}>
+                {more ? "Less" : "More"}
+              </button>
+            </>
+          )}
         </div>
       </div>
       <div className="card-foot">
         <span className="muted">{ad.advertiser}</span>
         <span className="spacer" />
-        <span className="btn primary">{ad.cta}</span>
+        <a className="btn primary" href={ad.url} {...(external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {})}>
+          {cta}
+        </a>
       </div>
-    </a>
+    </div>
   );
 }
