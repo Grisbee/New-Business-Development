@@ -45,7 +45,8 @@ const FIRST_AD_AFTER = 3;
 const AD_EVERY = 15;
 
 // The cards with ads slotted in, taking turns when there are several.
-export function withAds<T>(cards: T[], ads: Ad[], render: (x: T) => React.ReactNode): React.ReactNode[] {
+// `small`: the Activities layout (thumbnail, no text), as tall as its cards.
+export function withAds<T>(cards: T[], ads: Ad[], render: (x: T) => React.ReactNode, small = false): React.ReactNode[] {
   const out: React.ReactNode[] = [];
   let slot = 0;
   cards.forEach((c, i) => {
@@ -53,17 +54,17 @@ export function withAds<T>(cards: T[], ads: Ad[], render: (x: T) => React.ReactN
     const n = i + 1;
     if (ads.length && (n === FIRST_AD_AFTER || (n > FIRST_AD_AFTER && (n - FIRST_AD_AFTER) % AD_EVERY === 0))) {
       const ad = ads[slot++ % ads.length];
-      out.push(<AdCard key={`ad-${n}-${ad.id}`} ad={ad} />);
+      out.push(<AdCard key={`ad-${n}-${ad.id}`} ad={ad} small={small} />);
     }
   });
   // A short list still shows one, at the end.
-  if (ads.length && cards.length > 0 && cards.length < FIRST_AD_AFTER) out.push(<AdCard key={`ad-end-${ads[0].id}`} ad={ads[0]} />);
+  if (ads.length && cards.length > 0 && cards.length < FIRST_AD_AFTER) out.push(<AdCard key={`ad-end-${ads[0].id}`} ad={ads[0]} small={small} />);
   return out;
 }
 
 // Same size as an event card: the start of the text, 中文 / EN when the ad
 // comes in both languages; a tap opens the whole ad in the side panel.
-function AdCard({ ad }: { ad: Ad }) {
+function AdCard({ ad, small }: { ad: Ad; small: boolean }) {
   const { openAd } = useApp();
   const [zh, setZh] = useState(false);
   const t = adText(ad, zh);
@@ -80,6 +81,38 @@ function AdCard({ ad }: { ad: Ad }) {
       {zh ? "EN" : "中文"}
     </button>
   );
+  const keys = {
+    role: "button",
+    tabIndex: 0,
+    "aria-label": `Sponsored: ${t.title}`,
+    onClick: open,
+    onKeyDown: (ev: React.KeyboardEvent) => {
+      if (ev.target === ev.currentTarget && (ev.key === "Enter" || ev.key === " ")) {
+        ev.preventDefault();
+        open();
+      }
+    },
+  };
+  if (small)
+    return (
+      <div className="card ad-card" {...keys}>
+        <div className="card-top">
+          <span className="thumb ad-thumb" style={ad.image_url ? { backgroundImage: `url("${ad.image_url}")` } : undefined} />
+          <div className="card-main">
+            <div className="when">Sponsored</div>
+            <h3>{t.title}</h3>
+            <div className="sub">{ad.advertiser}</div>
+          </div>
+        </div>
+        <div className="card-foot">
+          {lang}
+          <span className="spacer" />
+          <AdLink ad={ad} className="btn primary">
+            {t.cta}
+          </AdLink>
+        </div>
+      </div>
+    );
   return (
     <div
       className="card has-img ad-card"

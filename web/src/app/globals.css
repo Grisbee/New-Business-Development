@@ -674,3 +674,5 @@ button.msg-av{width:auto;padding:0;display:inline-flex;align-self:flex-end;}
 .ad-row .ad-lang{position:static;background:var(--ink-3);color:var(--paper);}
 .ad-card{cursor:pointer;}
 .hero-lang{position:static;padding:8px 14px;font-size:13px;}
+.ad-thumb{background-color:#fff;background-size:185% auto;background-repeat:no-repeat;background-position:center;border:1px solid var(--line);}
+.card-foot .ad-lang{position:static;box-shadow:none;background:var(--ink-3);color:var(--paper);}

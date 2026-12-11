@@ -516,7 +516,7 @@ export function CommunityView() {
               <ActionButtons e={e} />
             </div>
           </article>
-        ))}
+        ), true)}
         </PageCards>
         <Pager {...pg} />
       </div>
