@@ -657,3 +657,9 @@ button.info-row.person-open{display:flex;}
 button.msg-av{width:auto;padding:0;display:inline-flex;align-self:flex-end;}
 /* keep the line breaks people type in descriptions */
 .desc-text{white-space:pre-wrap;overflow-wrap:anywhere;}
+/* the page of cards is the grid on wide screens */
+@media (min-width:1024px){
+  .screen .list .page-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));align-items:start;gap:12px;}
+  .screen .list .page-cards>.card{height:100%;}
+}
+.card .banner{flex-shrink:0;}
