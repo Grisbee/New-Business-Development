@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppShell";
 import { Ic } from "@/components/Icons";
 
@@ -40,6 +40,36 @@ export function useAds(list: "public" | "community") {
   return ads;
 }
 
+// Counts a view or a click; the database keeps one per person per hour.
+// Fire and forget: a lost count must never get in the way of the ad.
+function track(supabase: ReturnType<typeof useApp>["data"]["supabase"], ad: Ad, kind: "view" | "click") {
+  void supabase.rpc("record_ad_event", { p_ad: ad.id, p_kind: kind }).then(({ error }) => {
+    if (error) console.warn("ad event not recorded", kind, error.message);
+  });
+}
+
+// Counts a view once half the card has been on screen.
+function useViewCount(ad: Ad) {
+  const { data } = useApp();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          track(data.supabase, ad, "view");
+          io.disconnect();
+        }
+      },
+      { threshold: 0.5 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [data.supabase, ad]);
+  return ref;
+}
+
 // First ad after the third card, then one every 15 cards.
 const FIRST_AD_AFTER = 3;
 const AD_EVERY = 15;
@@ -66,6 +96,7 @@ export function withAds<T>(cards: T[], ads: Ad[], render: (x: T) => React.ReactN
 // comes in both languages; a tap opens the whole ad in the side panel.
 function AdCard({ ad, small }: { ad: Ad; small: boolean }) {
   const { openAd } = useApp();
+  const seen = useViewCount(ad);
   const [zh, setZh] = useState(false);
   const t = adText(ad, zh);
   const open = () => openAd(ad, zh);
@@ -95,7 +126,7 @@ function AdCard({ ad, small }: { ad: Ad; small: boolean }) {
   };
   if (small)
     return (
-      <div className="card ad-card" {...keys}>
+      <div className="card ad-card" ref={seen} {...keys}>
         <div className="card-top">
           <span className="thumb ad-thumb" style={ad.image_url ? { backgroundImage: `url("${ad.image_url}")` } : undefined} />
           <div className="card-main">
@@ -116,6 +147,7 @@ function AdCard({ ad, small }: { ad: Ad; small: boolean }) {
   return (
     <div
       className="card has-img ad-card"
+      ref={seen}
       role="button"
       tabIndex={0}
       aria-label={`Sponsored: ${t.title}`}
@@ -165,9 +197,16 @@ const adText = (ad: Ad, zh: boolean) => ({
 });
 
 function AdLink({ ad, className, children }: { ad: Ad; className: string; children: React.ReactNode }) {
+  const { data } = useApp();
   const external = ad.url.startsWith("https://");
   return (
-    <a className={className} href={ad.url} onClick={(ev) => ev.stopPropagation()} {...(external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {})}>
+    <a
+      className={className}
+      href={ad.url}
+      onClick={(ev) => {
+        ev.stopPropagation();
+        track(data.supabase, ad, "click");
+      }} {...(external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {})}>
       {children}
     </a>
   );
