@@ -29,9 +29,10 @@ export function useAds(list: "public" | "community") {
       .from("ads")
       .select("id, title, body, advertiser, cta, url, image_url, image_credit, title_zh, body_zh, cta_zh, placement")
       .in("placement", [list, "both"])
-      .order("created_at", { ascending: false })
       .then(({ data: rows }) => {
-        if (!cancelled) setAds((rows ?? []) as Ad[]);
+        // Shuffled on every load: short lists only have room for one ad, so
+        // each advertiser gets its turn.
+        if (!cancelled) setAds(shuffle((rows ?? []) as Ad[]));
       });
     return () => {
       cancelled = true;
@@ -68,6 +69,15 @@ function useViewCount(ad: Ad) {
     return () => io.disconnect();
   }, [data.supabase, ad]);
   return ref;
+}
+
+function shuffle<T>(xs: T[]): T[] {
+  const out = [...xs];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
 }
 
 // First ad after the third card, then one every 15 cards.
